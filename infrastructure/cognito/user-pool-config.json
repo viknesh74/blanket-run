@@ -1,0 +1,22 @@
+{
+  "user_pool_name": "blanket-run-users",
+  "username_attributes": ["email"],
+  "auto_verified_attributes": ["email"],
+  "password_policy": {
+    "minimum_length": 8,
+    "require_lowercase": true,
+    "require_numbers": true
+  },
+  "groups": ["donor", "shelter", "volunteer", "admin"],
+  "custom_attributes": [
+    {
+      "name": "custom:role",
+      "type": "String",
+      "mutable": false
+    }
+  ],
+  "jwt_verification": {
+    "algorithm": "RS256",
+    "jwks_endpoint_template": "https://cognito-idp.{region}.amazonaws.com/{user_pool_id}/.well-known/jwks.json"
+  }
+}

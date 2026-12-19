@@ -1,0 +1,72 @@
+{
+  "tables": [
+    {
+      "name": "blanket-run-{env}-users",
+      "primary_key": { "partition_key": "user_id" },
+      "gsis": [
+        { "index_name": "email-index", "partition_key": "email" }
+      ],
+      "attributes": [
+        "user_id", "name", "email", "role", "phone", "address", "city",
+        "shelter_name", "registration_number", "verification_status",
+        "vehicle_type", "availability", "account_status", "created_at"
+      ]
+    },
+    {
+      "name": "blanket-run-{env}-donations",
+      "primary_key": { "partition_key": "donation_id" },
+      "gsis": [
+        { "index_name": "donor-created-index", "partition_key": "donor_id", "sort_key": "created_at" }
+      ],
+      "attributes": [
+        "donation_id", "donor_id", "category", "quantity", "available_quantity",
+        "condition", "pickup_location", "pickup_city", "image_url", "status", "created_at"
+      ]
+    },
+    {
+      "name": "blanket-run-{env}-requests",
+      "primary_key": { "partition_key": "request_id" },
+      "gsis": [
+        { "index_name": "shelter-created-index", "partition_key": "shelter_id", "sort_key": "created_at" }
+      ],
+      "attributes": [
+        "request_id", "shelter_id", "category", "requested_quantity", "remaining_quantity",
+        "urgency", "delivery_location", "delivery_city", "contact_name", "contact_phone", "status", "created_at"
+      ]
+    },
+    {
+      "name": "blanket-run-{env}-matches",
+      "primary_key": { "partition_key": "match_id" },
+      "gsis": [
+        { "index_name": "donation-index", "partition_key": "donation_id" },
+        { "index_name": "request-index", "partition_key": "request_id" }
+      ],
+      "attributes": [
+        "match_id", "donation_id", "request_id", "donor_id", "shelter_id",
+        "volunteer_id", "allocated_quantity", "status", "shelter_confirmed", "created_at"
+      ]
+    },
+    {
+      "name": "blanket-run-{env}-assignments",
+      "primary_key": { "partition_key": "assignment_id" },
+      "gsis": [
+        { "index_name": "volunteer-index", "partition_key": "volunteer_id" },
+        { "index_name": "match-index", "partition_key": "match_id" }
+      ],
+      "attributes": [
+        "assignment_id", "volunteer_id", "match_id", "pickup_status",
+        "delivery_status", "proof_image_url", "assigned_at", "completed_at"
+      ]
+    },
+    {
+      "name": "blanket-run-{env}-notifications",
+      "primary_key": { "partition_key": "notification_id" },
+      "gsis": [
+        { "index_name": "user-created-index", "partition_key": "user_id", "sort_key": "created_at" }
+      ],
+      "attributes": [
+        "notification_id", "user_id", "title", "message", "read_status", "created_at"
+      ]
+    }
+  ]
+}
