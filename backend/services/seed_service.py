@@ -1,4 +1,4 @@
-"""Idempotent demo data seeder for local hackathon evaluation."""
+"""Idempotent demo data seeder compatible with both Local SQLite and AWS DynamoDB."""
 
 from __future__ import annotations
 
@@ -115,14 +115,14 @@ def seed_demo_data_if_empty(repo: StorageRepository) -> bool:
             "donor_id": "usr_demo_donor1",
             "category": "Blankets",
             "quantity": 25,
-            "available_quantity": 0,
+            "available_quantity": 25,
             "condition": "New",
             "pickup_location": "428 Pinecrest Ave, Denver, CO",
             "pickup_city": "Denver",
             "notes": "Thermal fleece blankets in sealed boxes.",
             "image_url": None,
-            "status": "Delivered",
-            "is_completed": True,
+            "status": "Pending",
+            "is_completed": False,
             "is_demo": True,
             "created_at": _iso_days_ago(65),
         },
@@ -131,14 +131,14 @@ def seed_demo_data_if_empty(repo: StorageRepository) -> bool:
             "donor_id": "usr_demo_donor2",
             "category": "Jackets",
             "quantity": 18,
-            "available_quantity": 0,
+            "available_quantity": 18,
             "condition": "Like New",
             "pickup_location": "910 Pearl St, Boulder, CO",
             "pickup_city": "Boulder",
             "notes": "Insulated adult winter parkas, sizes M-XL.",
             "image_url": None,
-            "status": "Delivered",
-            "is_completed": True,
+            "status": "Pending",
+            "is_completed": False,
             "is_demo": True,
             "created_at": _iso_days_ago(40),
         },
@@ -147,13 +147,13 @@ def seed_demo_data_if_empty(repo: StorageRepository) -> bool:
             "donor_id": "usr_demo_donor1",
             "category": "Sweaters",
             "quantity": 20,
-            "available_quantity": 5,
+            "available_quantity": 20,
             "condition": "Gently Used",
             "pickup_location": "428 Pinecrest Ave, Denver, CO",
             "pickup_city": "Denver",
             "notes": "Clean wool and knit sweaters sorted by size.",
             "image_url": None,
-            "status": "Matched",
+            "status": "Pending",
             "is_completed": False,
             "is_demo": True,
             "created_at": _iso_days_ago(14),
@@ -179,13 +179,13 @@ def seed_demo_data_if_empty(repo: StorageRepository) -> bool:
             "donor_id": "usr_demo_donor1",
             "category": "Other winter essentials",
             "quantity": 24,
-            "available_quantity": 12,
+            "available_quantity": 24,
             "condition": "New",
             "pickup_location": "428 Pinecrest Ave, Denver, CO",
             "pickup_city": "Denver",
             "notes": "Wool socks and emergency hand warmers.",
             "image_url": None,
-            "status": "Pickup Assigned",
+            "status": "Pending",
             "is_completed": False,
             "is_demo": True,
             "created_at": _iso_days_ago(5),
@@ -202,14 +202,14 @@ def seed_demo_data_if_empty(repo: StorageRepository) -> bool:
             "shelter_verification_status": "verified",
             "category": "Blankets",
             "requested_quantity": 25,
-            "remaining_quantity": 0,
+            "remaining_quantity": 25,
             "urgency": "high",
             "delivery_location": "742 Aurora Blvd, Denver, CO",
             "delivery_city": "Denver",
             "contact_name": "Elena Martinez",
             "contact_phone": "+1-555-0210",
             "notes": "Needed for overnight winter warming beds.",
-            "status": "Delivered",
+            "status": "Pending",
             "is_demo": True,
             "created_at": _iso_days_ago(68),
         },
@@ -220,14 +220,14 @@ def seed_demo_data_if_empty(repo: StorageRepository) -> bool:
             "shelter_verification_status": "verified",
             "category": "Jackets",
             "requested_quantity": 18,
-            "remaining_quantity": 0,
+            "remaining_quantity": 18,
             "urgency": "critical",
             "delivery_location": "742 Aurora Blvd, Denver, CO",
             "delivery_city": "Denver",
             "contact_name": "Elena Martinez",
             "contact_phone": "+1-555-0210",
             "notes": "Emergency cold snap outreach jackets.",
-            "status": "Delivered",
+            "status": "Pending",
             "is_demo": True,
             "created_at": _iso_days_ago(42),
         },
@@ -238,14 +238,14 @@ def seed_demo_data_if_empty(repo: StorageRepository) -> bool:
             "shelter_verification_status": "verified",
             "category": "Sweaters",
             "requested_quantity": 15,
-            "remaining_quantity": 0,
+            "remaining_quantity": 15,
             "urgency": "medium",
             "delivery_location": "742 Aurora Blvd, Denver, CO",
             "delivery_city": "Denver",
             "contact_name": "Elena Martinez",
             "contact_phone": "+1-555-0210",
             "notes": "Adult sweaters for daytime center guests.",
-            "status": "Matched",
+            "status": "Pending",
             "is_demo": True,
             "created_at": _iso_days_ago(15),
         },
@@ -274,14 +274,14 @@ def seed_demo_data_if_empty(repo: StorageRepository) -> bool:
             "shelter_verification_status": "pending",
             "category": "Other winter essentials",
             "requested_quantity": 12,
-            "remaining_quantity": 0,
+            "remaining_quantity": 12,
             "urgency": "high",
             "delivery_location": "215 Canyon Rd, Boulder, CO",
             "delivery_city": "Boulder",
             "contact_name": "Marcus Vance",
             "contact_phone": "+1-555-0266",
             "notes": "Warm wool socks for mobile street outreach.",
-            "status": "Matched",
+            "status": "Pending",
             "is_demo": True,
             "created_at": _iso_days_ago(6),
         },
@@ -289,150 +289,189 @@ def seed_demo_data_if_empty(repo: StorageRepository) -> bool:
     for r in demo_requests:
         repo.create_request(r)
 
-    # Create demo matches directly via SQL/repo using match records (donations/requests already reflect quantities)
-    # Use allocate_match_atomic? Since demo quantities are already set above, insert directly via internal conn or create with full qty then allocate.
-    # Let's insert via create_notification + direct matches by resetting remaining/available or using SQL helper cleanly:
-    # Actually let's check: LocalSQLiteRepository creates tables, and we can add a clean seed helper or allocate cleanly!
-    # Even cleaner: let's insert demo matches and assignments with exact historical timestamps using allocate_match_atomic on initial full qty OR a clean method.
-    # Wait: let's add a `seed_match_and_assignment` or allocate properly! Actually for `don_demo_001` (delivered 65d ago), inserting directly into matches & assignments preserves historical timestamps (`_iso_days_ago(60)`), which makes Monthly Donation Trends charts realistic across months!
-    if hasattr(repo, "_connect"):
-        conn = repo._connect()
-        try:
-            conn.executemany(
-                """
-                INSERT INTO matches (
-                    match_id, donation_id, request_id, donor_id, shelter_id, volunteer_id,
-                    category, allocated_quantity, status, shelter_confirmed, confirmed_at,
-                    match_score, is_demo, created_at, updated_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                """,
-                [
-                    (
-                        "mch_demo_001",
-                        "don_demo_001",
-                        "req_demo_001",
-                        "usr_demo_donor1",
-                        "usr_demo_shelter1",
-                        "usr_demo_vol1",
-                        "Blankets",
-                        25,
-                        "Delivered",
-                        1,
-                        _iso_days_ago(62),
-                        115.0,
-                        1,
-                        _iso_days_ago(64),
-                        _iso_days_ago(62),
-                    ),
-                    (
-                        "mch_demo_002",
-                        "don_demo_002",
-                        "req_demo_002",
-                        "usr_demo_donor2",
-                        "usr_demo_shelter1",
-                        "usr_demo_vol1",
-                        "Jackets",
-                        18,
-                        "Delivered",
-                        1,
-                        _iso_days_ago(37),
-                        110.0,
-                        1,
-                        _iso_days_ago(39),
-                        _iso_days_ago(37),
-                    ),
-                    (
-                        "mch_demo_003",
-                        "don_demo_003",
-                        "req_demo_003",
-                        "usr_demo_donor1",
-                        "usr_demo_shelter1",
-                        None,
-                        "Sweaters",
-                        15,
-                        "Matched",
-                        0,
-                        None,
-                        90.0,
-                        1,
-                        _iso_days_ago(13),
-                        _iso_days_ago(13),
-                    ),
-                    (
-                        "mch_demo_004",
-                        "don_demo_005",
-                        "req_demo_005",
-                        "usr_demo_donor1",
-                        "usr_demo_shelter2",
-                        "usr_demo_vol1",
-                        "Other winter essentials",
-                        12,
-                        "Pickup Assigned",
-                        0,
-                        None,
-                        75.0,
-                        1,
-                        _iso_days_ago(4),
-                        _iso_days_ago(4),
-                    ),
-                ],
-            )
-            conn.executemany(
-                """
-                INSERT INTO volunteer_assignments (
-                    assignment_id, volunteer_id, match_id, pickup_status, delivery_status,
-                    proof_image_url, delivery_notes, is_demo, assigned_at,
-                    collected_at, delivered_at, completed_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                """,
-                [
-                    (
-                        "asg_demo_001",
-                        "usr_demo_vol1",
-                        "mch_demo_001",
-                        "collected",
-                        "confirmed",
-                        None,
-                        "Delivered 25 thermal blankets to side loading bay.",
-                        1,
-                        _iso_days_ago(63),
-                        _iso_days_ago(63),
-                        _iso_days_ago(62),
-                        _iso_days_ago(62),
-                    ),
-                    (
-                        "asg_demo_002",
-                        "usr_demo_vol1",
-                        "mch_demo_002",
-                        "collected",
-                        "confirmed",
-                        None,
-                        "Received by Elena Martinez at front reception.",
-                        1,
-                        _iso_days_ago(38),
-                        _iso_days_ago(38),
-                        _iso_days_ago(37),
-                        _iso_days_ago(37),
-                    ),
-                    (
-                        "asg_demo_003",
-                        "usr_demo_vol1",
-                        "mch_demo_004",
-                        "assigned",
-                        "pending",
-                        None,
-                        "Scheduled pickup for wool socks and warmers.",
-                        1,
-                        _iso_days_ago(4),
-                        None,
-                        None,
-                        None,
-                    ),
-                ],
-            )
-            conn.commit()
-        finally:
-            conn.close()
+    # Execute matches and assignments via repository primitives so both SQLite and DynamoDB stay consistent
+    repo.allocate_match_atomic(
+        donation_id="don_demo_001",
+        request_id="req_demo_001",
+        allocated_quantity=25,
+        match_record={
+            "match_id": "mch_demo_001",
+            "donation_id": "don_demo_001",
+            "request_id": "req_demo_001",
+            "donor_id": "usr_demo_donor1",
+            "shelter_id": "usr_demo_shelter1",
+            "category": "Blankets",
+            "allocated_quantity": 25,
+            "status": "Matched",
+            "shelter_confirmed": False,
+            "match_score": 115.0,
+            "is_demo": True,
+            "created_at": _iso_days_ago(64),
+        },
+        new_donation_status="Matched",
+        new_request_status="Matched",
+        now_iso=_iso_days_ago(64),
+    )
+    repo.claim_match_atomic(
+        match_id="mch_demo_001",
+        volunteer_id="usr_demo_vol1",
+        assignment_record={
+            "assignment_id": "asg_demo_001",
+            "volunteer_id": "usr_demo_vol1",
+            "match_id": "mch_demo_001",
+            "pickup_status": "assigned",
+            "delivery_status": "pending",
+            "proof_image_url": None,
+            "delivery_notes": "Delivered 25 thermal blankets to side loading bay.",
+            "is_demo": True,
+            "assigned_at": _iso_days_ago(63),
+        },
+        now_iso=_iso_days_ago(63),
+    )
+    repo.update_assignment(
+        "asg_demo_001",
+        {
+            "pickup_status": "collected",
+            "delivery_status": "confirmed",
+            "collected_at": _iso_days_ago(63),
+            "delivered_at": _iso_days_ago(62),
+            "completed_at": _iso_days_ago(62),
+        },
+    )
+    repo.update_match(
+        "mch_demo_001",
+        {
+            "status": "Delivered",
+            "shelter_confirmed": True,
+            "confirmed_at": _iso_days_ago(62),
+            "updated_at": _iso_days_ago(62),
+        },
+    )
+    repo.update_donation("don_demo_001", {"status": "Delivered", "is_completed": True})
+    repo.update_request("req_demo_001", {"status": "Delivered"})
+
+    repo.allocate_match_atomic(
+        donation_id="don_demo_002",
+        request_id="req_demo_002",
+        allocated_quantity=18,
+        match_record={
+            "match_id": "mch_demo_002",
+            "donation_id": "don_demo_002",
+            "request_id": "req_demo_002",
+            "donor_id": "usr_demo_donor2",
+            "shelter_id": "usr_demo_shelter1",
+            "category": "Jackets",
+            "allocated_quantity": 18,
+            "status": "Matched",
+            "shelter_confirmed": False,
+            "match_score": 110.0,
+            "is_demo": True,
+            "created_at": _iso_days_ago(39),
+        },
+        new_donation_status="Matched",
+        new_request_status="Matched",
+        now_iso=_iso_days_ago(39),
+    )
+    repo.claim_match_atomic(
+        match_id="mch_demo_002",
+        volunteer_id="usr_demo_vol1",
+        assignment_record={
+            "assignment_id": "asg_demo_002",
+            "volunteer_id": "usr_demo_vol1",
+            "match_id": "mch_demo_002",
+            "pickup_status": "assigned",
+            "delivery_status": "pending",
+            "proof_image_url": None,
+            "delivery_notes": "Received by Elena Martinez at front reception.",
+            "is_demo": True,
+            "assigned_at": _iso_days_ago(38),
+        },
+        now_iso=_iso_days_ago(38),
+    )
+    repo.update_assignment(
+        "asg_demo_002",
+        {
+            "pickup_status": "collected",
+            "delivery_status": "confirmed",
+            "collected_at": _iso_days_ago(38),
+            "delivered_at": _iso_days_ago(37),
+            "completed_at": _iso_days_ago(37),
+        },
+    )
+    repo.update_match(
+        "mch_demo_002",
+        {
+            "status": "Delivered",
+            "shelter_confirmed": True,
+            "confirmed_at": _iso_days_ago(37),
+            "updated_at": _iso_days_ago(37),
+        },
+    )
+    repo.update_donation("don_demo_002", {"status": "Delivered", "is_completed": True})
+    repo.update_request("req_demo_002", {"status": "Delivered"})
+
+    repo.allocate_match_atomic(
+        donation_id="don_demo_003",
+        request_id="req_demo_003",
+        allocated_quantity=15,
+        match_record={
+            "match_id": "mch_demo_003",
+            "donation_id": "don_demo_003",
+            "request_id": "req_demo_003",
+            "donor_id": "usr_demo_donor1",
+            "shelter_id": "usr_demo_shelter1",
+            "category": "Sweaters",
+            "allocated_quantity": 15,
+            "status": "Matched",
+            "shelter_confirmed": False,
+            "match_score": 90.0,
+            "is_demo": True,
+            "created_at": _iso_days_ago(13),
+        },
+        new_donation_status="Matched",
+        new_request_status="Matched",
+        now_iso=_iso_days_ago(13),
+    )
+
+    repo.allocate_match_atomic(
+        donation_id="don_demo_005",
+        request_id="req_demo_005",
+        allocated_quantity=12,
+        match_record={
+            "match_id": "mch_demo_004",
+            "donation_id": "don_demo_005",
+            "request_id": "req_demo_005",
+            "donor_id": "usr_demo_donor1",
+            "shelter_id": "usr_demo_shelter2",
+            "category": "Other winter essentials",
+            "allocated_quantity": 12,
+            "status": "Matched",
+            "shelter_confirmed": False,
+            "match_score": 75.0,
+            "is_demo": True,
+            "created_at": _iso_days_ago(4),
+        },
+        new_donation_status="Matched",
+        new_request_status="Matched",
+        now_iso=_iso_days_ago(4),
+    )
+    repo.claim_match_atomic(
+        match_id="mch_demo_004",
+        volunteer_id="usr_demo_vol1",
+        assignment_record={
+            "assignment_id": "asg_demo_003",
+            "volunteer_id": "usr_demo_vol1",
+            "match_id": "mch_demo_004",
+            "pickup_status": "assigned",
+            "delivery_status": "pending",
+            "proof_image_url": None,
+            "delivery_notes": "Scheduled pickup for wool socks and warmers.",
+            "is_demo": True,
+            "assigned_at": _iso_days_ago(4),
+        },
+        now_iso=_iso_days_ago(4),
+    )
+    repo.update_donation("don_demo_005", {"status": "Pickup Assigned"})
 
     demo_notifications = [
         {

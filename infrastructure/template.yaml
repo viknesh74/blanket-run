@@ -12,6 +12,16 @@ Parameters:
   CorsAllowedOrigin:
     Type: String
     Default: http://127.0.0.1:5173
+  GitHubRepoUrl:
+    Type: String
+    Default: https://github.com/viknesh74/blanket-run
+  GitHubAccessToken:
+    Type: String
+    Default: ""
+    NoEcho: true
+
+Conditions:
+  EnableAmplify: !Not [!Equals [!Ref GitHubAccessToken, ""]]
 
 Globals:
   Function:
@@ -391,10 +401,43 @@ Resources:
             Path: /api/{proxy+}
             Method: ANY
 
+  # ---------------------------------------------------------------------------
+  # AWS Amplify Hosting (Enabled when GitHubAccessToken is provided)
+  # ---------------------------------------------------------------------------
+  BlanketRunAmplifyApp:
+    Type: AWS::Amplify::App
+    Condition: EnableAmplify
+    Properties:
+      Name: !Sub blanket-run-${EnvironmentName}-web
+      Repository: !Ref GitHubRepoUrl
+      AccessToken: !Ref GitHubAccessToken
+      Platform: WEB
+      EnvironmentVariables:
+        - Name: AMPLIFY_MONOREPO_APP_ROOT
+          Value: frontend
+        - Name: VITE_API_BASE_URL
+          Value: !Sub https://${BlanketRunApi}.execute-api.${AWS::Region}.amazonaws.com/${EnvironmentName}
+      CustomRules:
+        - Source: </^[^.]+$|\.(?!(css|gif|ico|jpg|js|png|txt|svg|woff|ttf|map|json)$)([^.]+$)/>
+          Target: /index.html
+          Status: "200"
+
+  BlanketRunAmplifyBranch:
+    Type: AWS::Amplify::Branch
+    Condition: EnableAmplify
+    Properties:
+      AppId: !GetAtt BlanketRunAmplifyApp.AppId
+      BranchName: main
+      EnableAutoBuild: true
+
 Outputs:
   ApiEndpoint:
     Description: API Gateway endpoint URL
     Value: !Sub https://${BlanketRunApi}.execute-api.${AWS::Region}.amazonaws.com/${EnvironmentName}
+  AmplifyDefaultDomain:
+    Condition: EnableAmplify
+    Description: AWS Amplify Hosting URL
+    Value: !Sub https://main.${BlanketRunAmplifyApp.DefaultDomain}
   UserPoolId:
     Value: !Ref BlanketRunUserPool
   UserPoolClientId:

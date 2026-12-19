@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import uuid
 from typing import Any
 
@@ -25,7 +26,12 @@ class NotificationService:
 
     def _get_sns(self) -> Any:
         if self._sns_client is None:
-            self._sns_client = boto3.client("sns", region_name=self.settings.aws_region)
+            kwargs: dict[str, Any] = {"region_name": self.settings.aws_region}
+            if self.settings.aws_endpoint_url:
+                kwargs["endpoint_url"] = self.settings.aws_endpoint_url
+                kwargs["aws_access_key_id"] = os.getenv("AWS_ACCESS_KEY_ID", "test")
+                kwargs["aws_secret_access_key"] = os.getenv("AWS_SECRET_ACCESS_KEY", "test")
+            self._sns_client = boto3.client("sns", **kwargs)
         return self._sns_client
 
     def notify(

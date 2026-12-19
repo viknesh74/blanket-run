@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import base64
+import os
 import uuid
 from pathlib import Path
 from typing import Any
@@ -48,7 +49,12 @@ class MediaUploadService:
 
     def _get_s3(self) -> Any:
         if self._s3_client is None:
-            self._s3_client = boto3.client("s3", region_name=self.settings.aws_region)
+            kwargs: dict[str, Any] = {"region_name": self.settings.aws_region}
+            if self.settings.aws_endpoint_url:
+                kwargs["endpoint_url"] = self.settings.aws_endpoint_url
+                kwargs["aws_access_key_id"] = os.getenv("AWS_ACCESS_KEY_ID", "test")
+                kwargs["aws_secret_access_key"] = os.getenv("AWS_SECRET_ACCESS_KEY", "test")
+            self._s3_client = boto3.client("s3", **kwargs)
         return self._s3_client
 
     def upload_base64_image(

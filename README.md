@@ -92,9 +92,11 @@ d:\aws\
 │   ├── utils/                 # Config, CloudWatch JSON logger, CORS responses, privacy projections
 │   ├── local_server.py        # FastAPI proxy wrapping the AWS Lambda router
 │   └── requirements.txt
-├── infrastructure/            # AWS SAM template, IAM least-privilege policy, DynamoDB & Cognito configs
+├── infrastructure/            # AWS SAM template (Lambda + Amplify), bootstrap scripts & IAM policies
 ├── docs/                      # Architecture, API reference, AWS setup, and deployment guides
-├── tests/                     # End-to-end pytest workflow, matching, RBAC, and validation tests
+├── tests/                     # End-to-end pytest & DynamoDB/S3/SNS integration tests
+├── amplify.yml                # AWS Amplify Hosting build spec (monorepo appRoot: frontend)
+├── docker-compose.yml         # LocalStack open-source local AWS stack (DynamoDB, S3, SNS, Lambda)
 ├── .env.example
 └── README.md
 ```
@@ -111,7 +113,8 @@ Copy `.env.example` to `.env` for custom configuration:
 | `AUTH_MODE` | `local` | `local` (HS256 JWT) or `cognito` (Cognito JWKS) |
 | `NOTIFICATION_MODE` | `local` | `local` or `aws` (SNS topic publish) |
 | `UPLOAD_MODE` | `local` | `local` or `s3` (private S3 bucket) |
-| `AWS_REGION` | `us-east-1` | AWS deployment region |
+| `AWS_REGION` | `ap-south-1` | AWS deployment region |
+| `AWS_ENDPOINT_URL` | `""` | Optional local AWS endpoint (`http://127.0.0.1:4566` for LocalStack / Moto) |
 | `DYNAMODB_TABLE_PREFIX` | `blanket-run-dev` | Prefix for DynamoDB tables |
 | `COGNITO_USER_POOL_ID` | `""` | Cognito User Pool ID |
 | `COGNITO_APP_CLIENT_ID` | `""` | Cognito App Client ID |
@@ -151,8 +154,10 @@ Click any quick-login button on `/login`, or use:
 ## Running Automated Tests
 
 ```powershell
-d:\aws\backend\.venv\Scripts\pytest.exe -v tests\test_workflows.py
+d:\aws\backend\.venv\Scripts\pytest.exe -v tests\
 ```
+
+This runs both local workflow tests (`tests/test_workflows.py`) and real `boto3` DynamoDB/S3/SNS/Lambda integration tests (`tests/test_aws_dynamodb_integration.py`).
 
 ---
 

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import base64
 import json
+import os
 from decimal import Decimal
 from typing import Any
 
@@ -57,11 +58,17 @@ def _decode_cursor(cursor: str | None) -> dict[str, Any] | None:
 class DynamoDBRepository(StorageRepository):
     """Production AWS DynamoDB backend with GSI queries and atomic conditional transactions."""
 
-    def __init__(self, region: str, table_prefix: str):
+    def __init__(self, region: str, table_prefix: str, endpoint_url: str | None = None):
         self.region = region
         self.prefix = table_prefix
-        self.ddb = boto3.resource("dynamodb", region_name=region)
-        self.client = boto3.client("dynamodb", region_name=region)
+        self.endpoint_url = endpoint_url
+        boto_kwargs: dict[str, Any] = {"region_name": region}
+        if endpoint_url:
+            boto_kwargs["endpoint_url"] = endpoint_url
+            boto_kwargs.setdefault("aws_access_key_id", os.getenv("AWS_ACCESS_KEY_ID", "test"))
+            boto_kwargs.setdefault("aws_secret_access_key", os.getenv("AWS_SECRET_ACCESS_KEY", "test"))
+        self.ddb = boto3.resource("dynamodb", **boto_kwargs)
+        self.client = boto3.client("dynamodb", **boto_kwargs)
 
         self.users_table = self.ddb.Table(f"{table_prefix}-users")
         self.donations_table = self.ddb.Table(f"{table_prefix}-donations")

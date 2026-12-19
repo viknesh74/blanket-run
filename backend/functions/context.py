@@ -41,7 +41,16 @@ _cached_ctx: AppContext | None = None
 def build_context(settings: Settings | None = None) -> AppContext:
     cfg = settings or load_settings()
     if cfg.storage_backend == "aws":
-        repo: StorageRepository = DynamoDBRepository(cfg.aws_region, cfg.dynamodb_table_prefix)
+        repo: StorageRepository = DynamoDBRepository(
+            cfg.aws_region,
+            cfg.dynamodb_table_prefix,
+            endpoint_url=cfg.aws_endpoint_url,
+        )
+        if cfg.auto_seed_demo and cfg.aws_endpoint_url:
+            try:
+                seed_demo_data_if_empty(repo)
+            except Exception:
+                pass
     else:
         repo = LocalSQLiteRepository(cfg.local_db_path)
         if cfg.auto_seed_demo:

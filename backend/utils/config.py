@@ -17,6 +17,7 @@ class Settings:
     notification_mode: str
     upload_mode: str
     aws_region: str
+    aws_endpoint_url: str | None
     dynamodb_table_prefix: str
     cognito_user_pool_id: str
     cognito_app_client_id: str
@@ -63,7 +64,8 @@ def load_settings() -> Settings:
         auth_mode=os.getenv("AUTH_MODE", "local").lower(),
         notification_mode=os.getenv("NOTIFICATION_MODE", "local").lower(),
         upload_mode=os.getenv("UPLOAD_MODE", "local").lower(),
-        aws_region=os.getenv("AWS_REGION", "us-east-1"),
+        aws_region=os.getenv("AWS_REGION", "ap-south-1"),
+        aws_endpoint_url=os.getenv("AWS_ENDPOINT_URL") or None,
         dynamodb_table_prefix=os.getenv("DYNAMODB_TABLE_PREFIX", "blanket-run-dev"),
         cognito_user_pool_id=os.getenv("COGNITO_USER_POOL_ID", ""),
         cognito_app_client_id=os.getenv("COGNITO_APP_CLIENT_ID", ""),
