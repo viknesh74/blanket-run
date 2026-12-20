@@ -13,7 +13,10 @@ def cors_headers(origin: str | None = None) -> dict[str, str]:
         for o in os.getenv("CORS_ALLOWED_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173").split(",")
         if o.strip()
     ]
-    allow_origin = origin if origin and origin in allowed else (allowed[0] if allowed else "*")
+    if origin and (origin in allowed or (os.getenv("VERCEL") == "1" and origin.endswith(".vercel.app"))):
+        allow_origin = origin
+    else:
+        allow_origin = allowed[0] if allowed else "*"
     return {
         "Content-Type": "application/json",
         "Access-Control-Allow-Origin": allow_origin,

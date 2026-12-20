@@ -30,13 +30,16 @@ frontend/.vite/
 *.key
 aws-exports.js
 
-# AWS SAM
+# AWS SAM & Vercel
 .aws-sam/
 .aws-sam-pkg/
 samconfig.toml
+.vercel/
 
 # OS / IDE
 .DS_Store
 Thumbs.db
 .vscode/
 .idea/
+
+.vercel

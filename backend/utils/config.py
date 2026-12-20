@@ -55,8 +55,12 @@ def load_settings() -> Settings:
     )
     origins = [o.strip() for o in origins_raw.split(",") if o.strip()]
 
-    default_db = str(BASE_DIR / "backend" / "local_data" / "blanket_run.db")
-    default_uploads = str(BASE_DIR / "backend" / "local_data" / "uploads")
+    if os.getenv("VERCEL") == "1":
+        default_db = "/tmp/blanket_run.db"
+        default_uploads = "/tmp/blanket_run_uploads"
+    else:
+        default_db = str(BASE_DIR / "backend" / "local_data" / "blanket_run.db")
+        default_uploads = str(BASE_DIR / "backend" / "local_data" / "uploads")
 
     return Settings(
         app_env=os.getenv("APP_ENV", "local"),
